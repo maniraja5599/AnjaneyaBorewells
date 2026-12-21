@@ -1,5 +1,19 @@
 {
   "database": {
     "rules": "database.rules.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Anjaneya Borewells HQ",
+        "supportEmail": "manirajankg@gmail.com",
+        "authorizedRedirectUris": [
+          "https://anjaneya-borewells-live-count.firebaseapp.com/__/auth/handler",
+          "https://anjaneyaborewells.com/__/auth/handler",
+          "http://localhost"
+        ]
+      }
+    }
   }
 }
