@@ -51,6 +51,9 @@
         };
     </script>
     <link rel="stylesheet" href="admin.css?v=6.1.0">
+    <!-- Firebase App & Auth SDK (Compat v10) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 </head>
 <body class="min-h-screen bg-zinc-50/60 font-sans text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white">
 
@@ -69,6 +72,25 @@
                 <p class="text-xs text-zinc-500 mt-1">Authorized SuperAdmin credentials required to unlock live telemetry.</p>
             </div>
 
+            <div class="mb-4">
+                <button type="button"
+                        id="adminGoogleSignInBtn"
+                        class="w-full h-10 bg-white hover:bg-zinc-50 text-zinc-800 font-medium text-xs rounded-lg border border-zinc-200 shadow-2xs transition-all flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-zinc-900/10">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                    </svg>
+                    <span>Sign in with Google (SuperAdmin)</span>
+                </button>
+                <div class="relative flex items-center my-4">
+                    <div class="flex-grow border-t border-zinc-200/80"></div>
+                    <span class="shrink mx-3 text-[10px] font-medium uppercase tracking-wider text-zinc-400">or email &amp; password</span>
+                    <div class="flex-grow border-t border-zinc-200/80"></div>
+                </div>
+            </div>
+
             <form class="space-y-4" id="adminAuthForm" onsubmit="return false;">
                 <div>
                     <label for="adminAuthEmail" class="block text-xs font-medium text-zinc-700 mb-1.5">SuperAdmin Email</label>
@@ -76,23 +98,20 @@
                         <input type="email" 
                                id="adminAuthEmail" 
                                class="w-full px-3 py-2 text-sm bg-zinc-50/50 border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-900 transition-all" 
-                               placeholder="superadmin@anjaneyaborewells.com" 
+                               placeholder="manirajankg@gmail.com" 
                                required 
                                autocomplete="email">
                     </div>
                 </div>
 
                 <div id="adminOtpGroup" style="display: none;">
-                    <label for="adminAuthOtp" class="block text-xs font-medium text-zinc-700 mb-1.5">Security PIN / Access Key</label>
+                    <label for="adminAuthOtp" class="block text-xs font-medium text-zinc-700 mb-1.5">Firebase Password</label>
                     <input type="password" 
                            id="adminAuthOtp" 
-                           class="w-full px-3 py-2 text-sm font-mono tracking-widest bg-zinc-50/50 border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-900 transition-all text-center" 
-                           placeholder="••••" 
-                           maxlength="4" 
-                           inputmode="numeric" 
-                           pattern="[0-9]*" 
-                           autocomplete="one-time-code">
-                    <span class="block text-[11px] text-zinc-400 mt-1">Enter your 4-digit security PIN to unlock telemetry</span>
+                           class="w-full px-3 py-2 text-sm bg-zinc-50/50 border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-900 transition-all" 
+                           placeholder="Enter Firebase Auth password" 
+                           autocomplete="current-password">
+                    <span class="block text-[11px] text-zinc-400 mt-1">Authenticated via Firebase Identity Platform</span>
                 </div>
 
                 <div class="p-3 text-xs text-red-700 bg-red-50 border border-red-200/60 rounded-lg" id="adminAuthError" style="display: none;"></div>
@@ -1351,6 +1370,6 @@
         <div id="installsLazyLoader"></div>
     </div>
 
-    <script src="admin.js?v=6.1.0"></script>
+    <script src="admin.js?v=6.2.0"></script>
 </body>
 </html>

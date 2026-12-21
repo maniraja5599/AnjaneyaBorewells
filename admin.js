@@ -1,8 +1,22 @@
 /* ==========================================================================
-   ANJANEYA BOREWELLS — ENTERPRISE COMMAND CENTER HQ ENGINE (v3.5.0)
+   ANJANEYA BOREWELLS — ENTERPRISE COMMAND CENTER HQ ENGINE (v3.6.0 - Firebase Auth)
    Realtime Telemetry, Interactive Visual Charts & Audit Suite
    Designed & Developed by Mani Raja (+91-8300030123)
    ========================================================================== */
+
+(function initFirebaseHQ() {
+    if (typeof firebase !== 'undefined' && !firebase.apps.length) {
+        firebase.initializeApp({
+            apiKey: "AIzaSyCue0TVLknqA0T-_TOIaOL_NllSQOUXYuc",
+            authDomain: "anjaneya-borewells-live-count.firebaseapp.com",
+            databaseURL: "https://anjaneya-borewells-live-count-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "anjaneya-borewells-live-count",
+            storageBucket: "anjaneya-borewells-live-count.firebasestorage.app",
+            messagingSenderId: "713590056108",
+            appId: "1:713590056108:web:24f636fedf70c37bfb6b09"
+        });
+    }
+})();
 
 class StandaloneAdminCommandCenter {
     constructor() {
@@ -14,7 +28,7 @@ class StandaloneAdminCommandCenter {
             'admin@anjaneyaborewells.com',
             'contact@anjaneyaborewells.com'
         ];
-        this.securityPin = '5599';
+        this.idToken = null;
         this.isAuthorized = false;
         this.autoRefreshTimer = null;
         this.charts = {};
@@ -54,6 +68,7 @@ class StandaloneAdminCommandCenter {
         this.authOtpGroup = document.getElementById('adminOtpGroup');
         this.authOtpInput = document.getElementById('adminAuthOtp');
         this.authSubmitBtn = document.getElementById('adminAuthSubmitBtn');
+        this.googleSignInBtn = document.getElementById('adminGoogleSignInBtn');
         this.authError = document.getElementById('adminAuthError');
 
         // Dashboard & Nav
@@ -265,6 +280,12 @@ class StandaloneAdminCommandCenter {
             this.authSubmitBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 this.handleAuth();
+            });
+        }
+        if (this.googleSignInBtn) {
+            this.googleSignInBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.handleGoogleSignIn();
             });
         }
 
@@ -783,7 +804,40 @@ class StandaloneAdminCommandCenter {
         }
     }
 
-    handleAuth() {
+    async handleGoogleSignIn() {
+        if (typeof firebase === 'undefined' || !firebase.auth) {
+            this.showError('Firebase Auth SDK failed to load. Please refresh the page.');
+            return;
+        }
+        this.hideError();
+        if (this.authLoadingSpinner) this.authLoadingSpinner.style.display = 'flex';
+        try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            const result = await firebase.auth().signInWithPopup(provider);
+            const user = result.user;
+            const email = (user?.email || '').trim().toLowerCase();
+            if (!this.authorizedEmails.includes(email)) {
+                await firebase.auth().signOut();
+                this.showError(`Access Denied: ${email || 'Account'} is not an authorized SuperAdmin.`);
+                return;
+            }
+            this.idToken = await user.getIdToken();
+            this.isAuthorized = true;
+            sessionStorage.setItem('ab_superadmin_email', email);
+            this.unlockDashboard();
+        } catch (err) {
+            if (err && err.code === 'auth/unauthorized-domain') {
+                this.showError('Domain not authorized in Firebase Console (Authentication → Settings → Authorized domains).');
+            } else if (err && err.code !== 'auth/popup-closed-by-user') {
+                this.showError(err?.message || 'Google Sign-In failed.');
+            }
+        } finally {
+            if (this.authLoadingSpinner) this.authLoadingSpinner.style.display = 'none';
+        }
+    }
+
+    async handleAuth() {
         const email = (this.authEmailInput?.value || '').trim().toLowerCase();
         if (!email) {
             this.showError('Please enter authorized SuperAdmin email.');
@@ -795,7 +849,7 @@ class StandaloneAdminCommandCenter {
             return;
         }
 
-        // Show PIN input on first pass
+        // Show password input on first pass
         if (this.authOtpGroup && this.authOtpGroup.style.display === 'none') {
             this.authOtpGroup.style.display = 'block';
             this.authSubmitBtn.innerHTML = '<span class="btn-text">Authenticate &amp; Open Command Center</span> <span class="arrow-icon">➔</span>';
@@ -803,41 +857,65 @@ class StandaloneAdminCommandCenter {
             return;
         }
 
-        const pin = (this.authOtpInput?.value || '').trim();
-        if (pin !== this.securityPin) {
-            this.showError('Invalid Security PIN. Access denied.');
+        const password = (this.authOtpInput?.value || '').trim();
+        if (!password) {
+            this.showError('Please enter your Firebase password.');
             return;
         }
 
-        // Show smooth verifying state
+        if (typeof firebase === 'undefined' || !firebase.auth) {
+            this.showError('Firebase Auth SDK failed to load. Please refresh.');
+            return;
+        }
+
+        this.hideError();
         if (this.authLoadingSpinner) this.authLoadingSpinner.style.display = 'flex';
         if (this.authSubmitBtn) {
             this.authSubmitBtn.disabled = true;
             this.authSubmitBtn.style.opacity = '0.6';
         }
 
-        setTimeout(() => {
-            // Successful authentication
+        try {
+            const cred = await firebase.auth().signInWithEmailAndPassword(email, password);
+            this.idToken = await cred.user.getIdToken();
             this.isAuthorized = true;
-            sessionStorage.setItem('ab_enterprise_superadmin_auth', 'true');
             sessionStorage.setItem('ab_superadmin_email', email);
-
+            this.unlockDashboard();
+        } catch (err) {
+            this.showError(err?.message || 'Invalid credentials. Access denied.');
+        } finally {
             if (this.authLoadingSpinner) this.authLoadingSpinner.style.display = 'none';
             if (this.authSubmitBtn) {
                 this.authSubmitBtn.disabled = false;
                 this.authSubmitBtn.style.opacity = '1';
             }
-
-            this.unlockDashboard();
-        }, 300);
+        }
     }
 
     checkExistingSession() {
-        const auth = sessionStorage.getItem('ab_enterprise_superadmin_auth');
-        if (auth === 'true') {
-            this.isAuthorized = true;
-            this.unlockDashboard();
-        }
+        if (typeof firebase === 'undefined' || !firebase.auth) return;
+        firebase.auth().onAuthStateChanged(async (user) => {
+            if (user) {
+                const email = (user.email || '').trim().toLowerCase();
+                if (!this.authorizedEmails.includes(email)) {
+                    await firebase.auth().signOut();
+                    this.showError(`Access Denied: ${email} is not authorized.`);
+                    return;
+                }
+                this.idToken = await user.getIdToken();
+                sessionStorage.setItem('ab_superadmin_email', email);
+                if (!this.isAuthorized) {
+                    this.isAuthorized = true;
+                    this.unlockDashboard();
+                }
+            } else if (this.isAuthorized) {
+                this.isAuthorized = false;
+                this.idToken = null;
+                this.stopSmartPolling();
+                if (this.dashboardSection) this.dashboardSection.style.display = 'none';
+                if (this.authSection) this.authSection.style.display = 'flex';
+            }
+        });
     }
 
     unlockDashboard() {
@@ -855,10 +933,21 @@ class StandaloneAdminCommandCenter {
         this.startSmartPolling();
     }
 
-    handleLogout() {
+    async handleLogout() {
         sessionStorage.removeItem('ab_enterprise_superadmin_auth');
         sessionStorage.removeItem('ab_superadmin_email');
+        this.idToken = null;
+        this.isAuthorized = false;
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+            try { await firebase.auth().signOut(); } catch (e) {}
+        }
         window.location.reload();
+    }
+
+    hideError() {
+        if (!this.authError) return;
+        this.authError.style.display = 'none';
+        this.authError.textContent = '';
     }
 
     showError(msg) {
@@ -914,20 +1003,24 @@ class StandaloneAdminCommandCenter {
         const startTime = Date.now();
         if (this.globalProgressBar) this.globalProgressBar.classList.add('active');
         try {
+            if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+                this.idToken = await firebase.auth().currentUser.getIdToken();
+            }
+            const authQ = this.idToken ? `?auth=${encodeURIComponent(this.idToken)}` : '';
             const [
                 pageviewsRes, presRes, locRes, stateRes, countryRes,
                 sessRes, recentRes, devicesRes, whatsappLeadsRes, activeSessionsRes
             ] = await Promise.all([
-                fetch(`${this.firebaseUrl}/pageviews.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/active_presence.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/locations.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/states.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/countries.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/visitor_sessions.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/recent_logs.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/devices.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/whatsapp_leads.json`, { cache: 'no-store' }),
-                fetch(`${this.firebaseUrl}/active_sessions.json`, { cache: 'no-store' })
+                fetch(`${this.firebaseUrl}/pageviews.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/active_presence.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/locations.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/states.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/countries.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/visitor_sessions.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/recent_logs.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/devices.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/whatsapp_leads.json${authQ}`, { cache: 'no-store' }),
+                fetch(`${this.firebaseUrl}/active_sessions.json${authQ}`, { cache: 'no-store' })
             ]);
 
             const pingMs = Math.max(18, Date.now() - startTime);

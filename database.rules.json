@@ -1,0 +1,96 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "whatsapp_leads": {
+      ".read": "auth != null && (auth.token.email == 'manirajankg@gmail.com' || auth.token.email == 'nesamaniraja@gmail.com' || auth.token.email == 'maniraja5599@gmail.com' || auth.token.email == 'admin@anjaneyaborewells.com' || auth.token.email == 'contact@anjaneyaborewells.com')",
+      "$leadId": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['phone', 'timestamp'])"
+      }
+    },
+
+    "visitor_sessions": {
+      ".read": "auth != null && (auth.token.email == 'manirajankg@gmail.com' || auth.token.email == 'nesamaniraja@gmail.com' || auth.token.email == 'maniraja5599@gmail.com' || auth.token.email == 'admin@anjaneyaborewells.com' || auth.token.email == 'contact@anjaneyaborewells.com')",
+      "$sessionId": {
+        ".write": "newData.exists()"
+      }
+    },
+
+    "recent_logs": {
+      ".read": "auth != null && (auth.token.email == 'manirajankg@gmail.com' || auth.token.email == 'nesamaniraja@gmail.com' || auth.token.email == 'maniraja5599@gmail.com' || auth.token.email == 'admin@anjaneyaborewells.com' || auth.token.email == 'contact@anjaneyaborewells.com')",
+      "$sessionId": {
+        ".write": "newData.exists()"
+      }
+    },
+
+    "app_installs": {
+      ".read": "auth != null && (auth.token.email == 'manirajankg@gmail.com' || auth.token.email == 'nesamaniraja@gmail.com' || auth.token.email == 'maniraja5599@gmail.com' || auth.token.email == 'admin@anjaneyaborewells.com' || auth.token.email == 'contact@anjaneyaborewells.com')",
+      "$sessionId": {
+        ".write": "!data.exists() && newData.exists()"
+      }
+    },
+
+    "pageviews": {
+      ".read": true,
+      ".write": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())"
+    },
+
+    "active_presence": {
+      ".read": true,
+      "$sessionId": {
+        ".write": "newData.isNumber() || !newData.exists()"
+      }
+    },
+
+    "active_sessions": {
+      ".read": true,
+      "$sessionId": {
+        ".write": "(newData.exists() && newData.hasChildren(['sessionId'])) || !newData.exists()"
+      }
+    },
+
+    "locations": {
+      ".read": true,
+      "$key": {
+        ".write": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())"
+      }
+    },
+
+    "states": {
+      ".read": true,
+      "$key": {
+        ".write": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())"
+      }
+    },
+
+    "countries": {
+      ".read": true,
+      "$key": {
+        ".write": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())"
+      }
+    },
+
+    "devices": {
+      ".read": true,
+      "$category": {
+        "$key": {
+          ".write": "newData.isNumber() && (!data.exists() || newData.val() >= data.val())"
+        }
+      }
+    },
+
+    "engagement": {
+      ".read": true,
+      ".write": false
+    },
+
+    "live_stream": {
+      ".read": true,
+      "$entryId": {
+        ".write": "!data.exists() && newData.exists() && newData.hasChildren(['text', 'timestamp'])"
+      }
+    }
+  }
+}
