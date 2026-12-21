@@ -4096,28 +4096,30 @@ class VisitorAnalyticsManager {
                             body: JSON.stringify(activeUserRecord)
                         }).catch(() => {});
 
-                        // Also update lastActive and duration on historical visitor_sessions & recent_logs so audit duration stays 100% accurate
-                        fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/lastActive.json`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(now)
-                        }).catch(() => {});
-                        fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/durationSec.json`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(durSec)
-                        }).catch(() => {});
+                        // Only update lastActive and duration after full sessionPayload is written (prevents orphan skeleton records)
+                        if (this._sessionPayloadWritten) {
+                            fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/lastActive.json`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(now)
+                            }).catch(() => {});
+                            fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/durationSec.json`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(durSec)
+                            }).catch(() => {});
 
-                        fetch(`${baseUrl}/recent_logs/${this.sessionId}/lastActive.json`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(now)
-                        }).catch(() => {});
-                        fetch(`${baseUrl}/recent_logs/${this.sessionId}/durationSec.json`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(durSec)
-                        }).catch(() => {});
+                            fetch(`${baseUrl}/recent_logs/${this.sessionId}/lastActive.json`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(now)
+                            }).catch(() => {});
+                            fetch(`${baseUrl}/recent_logs/${this.sessionId}/durationSec.json`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(durSec)
+                            }).catch(() => {});
+                        }
 
                         const presRes = await fetch(`${baseUrl}/active_presence.json`, { cache: 'no-store' });
                         if (presRes.ok) {
@@ -4172,10 +4174,12 @@ class VisitorAnalyticsManager {
                     const baseUrl = this.firebaseUrl.replace('/pageviews.json', '');
                     fetch(`${baseUrl}/active_presence/${this.sessionId}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
                     fetch(`${baseUrl}/active_sessions/${this.sessionId}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
-                    fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/lastActive.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(now), keepalive: true }).catch(() => {});
-                    fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/durationSec.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(durSec), keepalive: true }).catch(() => {});
-                    fetch(`${baseUrl}/recent_logs/${this.sessionId}/lastActive.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(now), keepalive: true }).catch(() => {});
-                    fetch(`${baseUrl}/recent_logs/${this.sessionId}/durationSec.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(durSec), keepalive: true }).catch(() => {});
+                    if (this._sessionPayloadWritten) {
+                        fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/lastActive.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(now), keepalive: true }).catch(() => {});
+                        fetch(`${baseUrl}/visitor_sessions/${this.sessionId}/durationSec.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(durSec), keepalive: true }).catch(() => {});
+                        fetch(`${baseUrl}/recent_logs/${this.sessionId}/lastActive.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(now), keepalive: true }).catch(() => {});
+                        fetch(`${baseUrl}/recent_logs/${this.sessionId}/durationSec.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(durSec), keepalive: true }).catch(() => {});
+                    }
                 }
             } catch (err) {}
         };
@@ -4318,24 +4322,55 @@ class VisitorAnalyticsManager {
         let city = 'Namakkal';
         let region = 'Tamil Nadu';
         let country = 'India';
-        let ip = '157.49.214.82';
-        let isp = 'Jio 5G Network (AirFiber)';
+        let ip = '';
+        let isp = '';
 
         try {
             const res = await fetch('https://ipwho.is/', { cache: 'no-store' });
             if (res.ok) {
                 const geo = await res.json();
-                if (geo.success !== false) {
+                if (geo.success !== false && geo.ip) {
                     city = geo.city || city;
                     region = geo.region || region;
                     country = geo.country || country;
-                    ip = geo.ip || ip;
-                    isp = (geo.connection && geo.connection.isp) || isp;
+                    ip = geo.ip;
+                    isp = (geo.connection && geo.connection.isp) || '';
                 }
             }
         } catch (e) {
-            console.warn('GeoIP detection fallback:', e);
+            console.warn('GeoIP primary fallback:', e);
         }
+
+        // Secondary GeoIP fallback if ipwho.is is blocked or rate-limited
+        if (!ip) {
+            try {
+                const res2 = await fetch('https://get.geojs.io/v1/ip/geo.json', { cache: 'no-store' });
+                if (res2.ok) {
+                    const geo2 = await res2.json();
+                    if (geo2.ip) {
+                        ip = geo2.ip;
+                        city = geo2.city || city;
+                        region = geo2.region || region;
+                        country = geo2.country || country;
+                        isp = geo2.organization_name || isp;
+                    }
+                }
+            } catch (e2) {}
+        }
+
+        // Tertiary IP-only fallback
+        if (!ip) {
+            try {
+                const res3 = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
+                if (res3.ok) {
+                    const data3 = await res3.json();
+                    if (data3.ip) ip = data3.ip;
+                }
+            } catch (e3) {}
+        }
+
+        if (!ip) ip = 'IP Unavailable';
+        if (!isp) isp = 'ISP Unknown';
 
         const locString = `📍 ${city}, ${region}, ${country}`;
         if (this.userLocEl) this.userLocEl.textContent = locString;
@@ -4371,6 +4406,7 @@ class VisitorAnalyticsManager {
             const baseUrl = this.firebaseUrl.replace('/pageviews.json', '');
             
             // Store real visitor session
+            this._sessionPayloadWritten = true;
             fetch(`${baseUrl}/visitor_sessions/${this.sessionId}.json`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },

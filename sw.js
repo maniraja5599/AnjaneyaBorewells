@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anjaneya-borewells-cache-v6.3.6';
+const CACHE_NAME = 'anjaneya-borewells-cache-v6.3.7';
 const ASSETS = [
   './',
   './index.html',

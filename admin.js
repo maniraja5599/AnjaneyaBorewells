@@ -973,7 +973,7 @@ class StandaloneAdminCommandCenter {
         }
     }
 
-    getSafeTimestamp(s) {
+    getSafeTimestamp(s, sId = '') {
         if (!s || typeof s !== 'object') return Date.now();
         let ts = typeof s.startTime === 'number' ? s.startTime : (typeof s.timestamp === 'number' ? s.timestamp : (typeof s.lastActive === 'number' ? s.lastActive : NaN));
         if (isNaN(ts) || ts <= 0) {
@@ -984,6 +984,11 @@ class StandaloneAdminCommandCenter {
                 const parsed = Date.parse(s.startTime);
                 if (!isNaN(parsed)) ts = parsed;
             }
+        }
+        if ((isNaN(ts) || ts <= 0) && typeof sId === 'string' && sId.startsWith('sess_')) {
+            const parts = sId.split('_');
+            const parsedIdTs = Number(parts[1]);
+            if (!isNaN(parsedIdTs) && parsedIdTs > 1700000000000) ts = parsedIdTs;
         }
         return (!isNaN(ts) && ts > 0) ? ts : Date.now();
     }
@@ -1128,9 +1133,11 @@ class StandaloneAdminCommandCenter {
             for (const sId in combinedRaw) {
                 const s = combinedRaw[sId];
                 if (s && typeof s === 'object' && !seenSessionIds.has(sId)) {
+                    // Skip orphan heartbeat-only skeleton rows that lack IP, device, and startTime
+                    if (!s.ip && !s.device && !s.startTime) continue;
                     seenSessionIds.add(sId);
 
-                    const ts = this.getSafeTimestamp(s);
+                    const ts = this.getSafeTimestamp(s, sId);
                     const d = new Date(ts);
                     const dateStr = !isNaN(d.getTime())
                         ? d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -1170,8 +1177,8 @@ class StandaloneAdminCommandCenter {
                         durStr = m > 0 ? `${m}m ${rem}s` : `${rem}s`;
                     }
 
-                    // Format IP
-                    const rawIp = s.ip || '157.49.214.82';
+                    // Format IP (never inject fake hardcoded IP)
+                    const rawIp = (s.ip && s.ip.trim()) ? s.ip.trim() : 'IP Not Captured';
                     const maskedIp = rawIp.includes('.')
                         ? rawIp.replace(/\.\d+$/, '.***')
                         : (rawIp.includes(':') ? rawIp.split(':').slice(0, 4).join(':') + ':****' : rawIp);
@@ -1888,10 +1895,10 @@ class StandaloneAdminCommandCenter {
 
     resolveQuoteIp(quote, visitorSessions) {
         if (quote.ip && quote.ip !== 'N/A' && quote.ip !== '') return quote.ip;
-        if (!visitorSessions || typeof visitorSessions !== 'object') return '157.49.214.82';
+        if (!visitorSessions || typeof visitorSessions !== 'object') return 'IP Not Captured';
 
         const qTs = quote.timestamp ? new Date(quote.timestamp).getTime() : 0;
-        if (!qTs) return '157.49.214.82';
+        if (!qTs) return 'IP Not Captured';
 
         let bestIp = null;
         let bestCity = quote.city || '';
@@ -1921,7 +1928,7 @@ class StandaloneAdminCommandCenter {
 
         if (bestCity && !quote.city) quote.city = bestCity;
         if (bestIsp && !quote.isp) quote.isp = bestIsp;
-        quote.ip = bestIp || '157.49.214.82';
+        quote.ip = bestIp || 'IP Not Captured';
         return quote.ip;
     }
 
@@ -2352,7 +2359,7 @@ class StandaloneAdminCommandCenter {
             const rawPhone = q.rawPhone || (q.phone ? q.phone.replace(/\D/g, '') : '');
             const phoneDisplay = q.phone || '+91 96596 57777';
             const isLive = q.isRealLead || (q.action && (q.action.includes('Direct WhatsApp') || q.action.includes('🟢') || q.action.includes('💬')));
-            const displayIp = q.ip || '157.49.214.82';
+            const displayIp = q.ip || 'IP Not Captured';
 
             quotesHtml += `
                 <tr class="hover:bg-zinc-50/80 transition-colors ${isLive ? 'bg-emerald-50/30' : ''}">
