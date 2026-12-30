@@ -1660,6 +1660,49 @@
 
 
     <!-- Contact Section -->
+    <!-- DrillRig, for rig owners: a part of the page, no popup (owner, 30 Dec 2026, way B) -->
+    <style>
+.drb,.drb *{box-sizing:border-box;margin:0;padding:0}
+.drb{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;color:#0f1a14;text-align:left;line-height:1.35}
+.drb a,.drb button{font-family:inherit;text-decoration:none;cursor:pointer}
+.drb h3,.drb h4{text-wrap:balance}
+.drb-go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:14px;background:#15803d;color:#fff;font-weight:800;font-size:16px;border:0}
+.drb-strip{max-width:1120px;margin:26px auto;background:linear-gradient(120deg,#0c3d22,#14532d 55%,#166534);border-radius:24px;color:#fff;display:flex;align-items:stretch;gap:20px;padding:26px 0 0 30px;overflow:hidden;position:relative;width:calc(100% - 28px)}
+.drb-strip .l{flex:1;min-width:0;padding-bottom:26px}
+.drb-strip .logo{height:34px;width:auto;display:block}
+.drb-strip h3{font-size:28px;font-weight:800;line-height:1.18;margin:14px 0 6px;color:#fff}
+.drb-strip ul{list-style:none;margin:10px 0 18px;display:grid;gap:7px}
+.drb-strip li{font-size:16px;color:#e2f5e9;display:flex;gap:10px;align-items:flex-start}
+.drb-strip li svg{flex:none;margin-top:2px}
+.drb-strip .drb-go{background:#facc15;color:#14250f}
+.drb-strip .free{font-size:15px;color:#fde68a;font-weight:700}
+.drb-strip .act{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.drb-strip .r{width:54%;max-width:600px;position:relative;flex:none;display:flex;align-items:flex-end;justify-content:center}
+.drb-strip .r .ph{width:216px;margin-right:250px;border-radius:24px 24px 0 0;border:6px solid #06180e;border-bottom:0;display:block;align-self:flex-end;max-height:330px;object-fit:cover;object-position:top}
+.drb-strip .r .lo{position:absolute;height:auto;right:14px;bottom:0;width:340px}
+@media(min-width:701px) and (max-width:1000px){.drb-strip .r{width:44%}
+.drb-strip .r .ph{width:170px;margin-right:120px}
+.drb-strip .r .lo{width:230px;right:4px}
+}
+@media(max-width:700px){.drb-strip{flex-direction:column;padding:22px 20px 0;gap:4px}
+.drb-strip .l{padding-bottom:4px}
+.drb-strip h3{font-size:25px}
+.drb-strip .r{width:100%;max-width:none;height:176px}
+.drb-strip .r .ph{width:150px;max-height:166px;margin-right:150px}
+.drb-strip .r .lo{width:226px;right:-14px}
+.drb-strip .drb-go{width:100%}
+}
+    </style>
+    <section class="drb" aria-label="DrillRig, the app for rig owners"><div class="drb-strip">
+        <div class="l">
+            <img class="logo" src="images/drillrig/logo-light.webp" alt="DrillRig" width="138" height="34" loading="lazy">
+            <h3>Own a borewell rig? We made an app for you</h3>
+            <ul><li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Bill at the site, PDF on WhatsApp</span></li><li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Diesel, staff, bits and pipes in one place</span></li><li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Full report of every rig, every month</span></li></ul>
+            <div class="act"><a class="drb-go" href="https://drillrig.in/?utm_source=anjaneyaborewells&amp;utm_medium=strip&amp;utm_campaign=rig_owners" target="_blank" rel="noopener">Open DrillRig</a><span class="free">Free till 31 March 2027</span></div>
+        </div>
+        <div class="r"><img class="ph" src="images/drillrig/home.webp" alt="The home page of DrillRig" width="560" height="872" loading="lazy"><img class="lo" src="images/drillrig/lorry.webp" alt="" width="1120" height="722" loading="lazy"></div>
+    </div></section>
+
         <!-- FAQ Section (Generative AI & Google Rich Snippets Optimized) -->
     <section id="faq" class="faq-section" itemscope itemtype="https://schema.org/FAQPage">
         <div class="container">
